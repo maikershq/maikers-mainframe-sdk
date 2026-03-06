@@ -119,6 +119,7 @@ const sdk = QuickStartIntegrations.anchor(provider);
 
 | Guide | Description |
 |-------|-------------|
+| **[Architecture](docs/ARCHITECTURE.md)** | System diagrams and service layer overview |
 | **[Quick Start](docs/quickstart.md)** | Get up and running in minutes |
 | **[API Reference](docs/API.md)** | Complete method documentation |
 | **[Security Model](docs/SECURITY.md)** | Architecture and best practices |

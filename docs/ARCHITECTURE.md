@@ -1,6 +1,175 @@
 # Architecture
 
-The SDK consists of several key services and production utilities designed for enterprise-scale reliability.
+> System architecture for Mainframe SDK — the TypeScript SDK for the Mainframe protocol.
+
+The SDK is a layered TypeScript library published to npm (`@maikers/mainframe-sdk`) that enables developers to create, manage, and interact with AI agents backed by verified Solana NFT collections. It wraps the on-chain Mainframe program with a high-level API, providing client-side XChaCha20 encryption, Arweave storage, and tiered affiliate revenue.
+
+## Component Diagram
+
+The SDK is structured as a layered architecture. The public-facing `MainframeSDK` class delegates to six internal services. Framework integrations (Wallet Adapter, Anchor) provide quick-start entry points for React and server-side apps.
+
+```mermaid
+graph TB
+    subgraph Consumer["Consumer Application"]
+        App["React / Node.js App"]
+        WA["Wallet Adapter"]
+        Anchor["Anchor Provider"]
+    end
+
+    subgraph SDK["@maikers/mainframe-sdk"]
+        Entry["MainframeSDK<br/>index.ts"]
+        Core["SDK Core<br/>sdk.ts"]
+
+        subgraph Integrations["Quick Start Integrations"]
+            WAInt["walletAdapter()"]
+            AnchorInt["anchor()"]
+        end
+
+        subgraph Services["Service Layer"]
+            Program["ProgramService<br/>Anchor TX builder"]
+            Encryption["EncryptionService<br/>XChaCha20-Poly1305"]
+            Storage["StorageService<br/>Arweave metadata"]
+            Collection["CollectionService<br/>NFT verification"]
+            DataAccess["DataAccessService<br/>Cached reads"]
+            Events["EventService<br/>On-chain listeners"]
+            WalletSvc["WalletService<br/>Multi-wallet support"]
+        end
+    end
+
+    subgraph External["Solana Ecosystem"]
+        Mainframe["Mainframe Program<br/>mnfm211..."]
+        SolanaRPC["Solana RPC"]
+        Arweave["Arweave Gateway"]
+    end
+
+    App --> Entry
+    WA --> WAInt
+    Anchor --> AnchorInt
+    WAInt --> Core
+    AnchorInt --> Core
+
+    Core --> Program
+    Core --> Encryption
+    Core --> Storage
+    Core --> Collection
+    Core --> DataAccess
+    Core --> Events
+    Core --> WalletSvc
+
+    Program --> Mainframe
+    DataAccess --> SolanaRPC
+    Storage --> Arweave
+    Events --> SolanaRPC
+    Collection --> SolanaRPC
+```
+
+## Sequence Diagram — Agent Creation
+
+Creating an agent involves multiple steps. The SDK first checks NFT collection verification, then encrypts private agent configuration with XChaCha20-Poly1305 (the protocol never sees unencrypted data). The encrypted config is uploaded to Arweave for permanent storage. Finally, an on-chain transaction registers the agent, splitting the activation fee between the protocol treasury and the optional affiliate.
+
+```mermaid
+sequenceDiagram
+    actor Dev as Developer
+    participant SDK as MainframeSDK
+    participant Coll as CollectionService
+    participant Enc as EncryptionService
+    participant Store as StorageService
+    participant Prog as ProgramService
+    participant Chain as Mainframe Program
+    participant Arweave as Arweave
+
+    Dev->>SDK: createAgent(nftMint, config, options)
+
+    SDK->>Coll: verifyCollection(nftMint)
+    Coll->>Chain: Fetch NFT metadata
+    Chain-->>Coll: Collection.verified = true
+    Coll-->>SDK: Verified ✓
+
+    SDK->>Enc: encrypt(agentConfig)
+    Enc->>Enc: Generate nonce (24 bytes)
+    Enc->>Enc: XChaCha20-Poly1305 encrypt
+    Enc-->>SDK: {ciphertext, nonce}
+
+    SDK->>Store: upload(encryptedConfig)
+    Store->>Arweave: Store encrypted data
+    Arweave-->>Store: txId (permanent URI)
+    Store-->>SDK: arweaveUri
+
+    SDK->>Prog: buildCreateAgentTx(nftMint, arweaveUri, fee)
+    Prog-->>SDK: Transaction
+
+    SDK->>Dev: Sign transaction
+    Dev->>Chain: Submit transaction
+    Chain->>Chain: Split fee (treasury + affiliate)
+    Chain-->>SDK: Agent PDA created
+
+    SDK-->>Dev: {agentAccount, txSignature}
+```
+
+## Module UML — Service Layer
+
+All services receive the Solana connection and wallet via the SDK constructor. `ProgramService` wraps Anchor for transaction building. `EncryptionService` is purely client-side with zero network calls. `DataAccessService` provides cached reads with configurable TTLs to hit the 10K+ ops/min target.
+
+```mermaid
+classDiagram
+    class MainframeSDK {
+        +connection: Connection
+        +wallet: WalletAdapter
+        +initialize(walletName): void
+        +createAgent(mint, config, opts): AgentResult
+        +getAgent(account): Agent
+        +deactivateAgent(account): TxResult
+        +events: EventService
+    }
+
+    class ProgramService {
+        -program: Program
+        +createAgent(mint, uri, fee): Transaction
+        +deactivateAgent(account): Transaction
+        +getProtocolConfig(): ProtocolConfig
+    }
+
+    class EncryptionService {
+        +encrypt(data, key): EncryptedPayload
+        +decrypt(payload, key): object
+        -deriveKey(password): CryptoKey
+    }
+
+    class StorageService {
+        +upload(data): ArweaveURI
+        +fetch(uri): object
+    }
+
+    class CollectionService {
+        +verifyCollection(mint): boolean
+        +getCollectionInfo(mint): CollectionInfo
+        +isGenesisCollection(mint): boolean
+    }
+
+    class DataAccessService {
+        -cache: Map
+        -ttl: number
+        +getAgent(account): Agent
+        +getAgents(owner): Agent[]
+    }
+
+    class EventService {
+        +onAgentCreated(cb): Unsubscribe
+        +onAffiliatePaid(cb): Unsubscribe
+        +removeAllListeners(): void
+    }
+
+    MainframeSDK --> ProgramService
+    MainframeSDK --> EncryptionService
+    MainframeSDK --> StorageService
+    MainframeSDK --> CollectionService
+    MainframeSDK --> DataAccessService
+    MainframeSDK --> EventService
+    ProgramService --> EncryptionService : encrypt before TX
+    ProgramService --> StorageService : upload metadata
+```
+
+---
 
 ## Core Services
 
