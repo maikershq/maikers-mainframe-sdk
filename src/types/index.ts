@@ -14,6 +14,9 @@ export interface MainframeConfig {
   // Storage Configuration  
   storage: StorageConfig;
   
+  // Agent Registry Configuration
+  registryUrl?: string; // e.g. "https://api.maikers.com/registry"
+
   // Protocol Configuration (deprecated - fetched from on-chain config)
   protocolWallet?: string; // Deprecated: Treasury addresses are fetched from protocol config account
   
@@ -572,6 +575,7 @@ export const MainframeConfigSchema = z.object({
       wallet: z.string().optional()
     })
   }),
+  registryUrl: z.string().url().optional(),
   protocolWallet: z.string().optional(), // Deprecated: fetched from on-chain config
   encryption: z.object({
     algorithm: z.literal('xchacha20poly1305-ietf'),

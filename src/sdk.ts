@@ -696,6 +696,47 @@ export class MainframeSDK {
   // ============================================================================
 
   /**
+   * Discover the direct P2P gateway URL for an agent from the decentralized registry.
+   */
+  async discoverAgent(agentAccount: string): Promise<string | null> {
+    const registryUrl = this.config.registryUrl || 'https://api.maikers.com/registry';
+    try {
+      const res = await fetch(`${registryUrl}/agents/${agentAccount}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.agent?.gatewayUrl || null;
+    } catch (e) {
+      this.logger.warn('Failed to discover agent gateway', e as Error);
+      return null;
+    }
+  }
+
+  /**
+   * Connect directly to an agent's gateway for chat messaging.
+   */
+  async connectDirect(
+    gatewayUrl: string, 
+    message: string, 
+    userWallet: string
+  ): Promise<Response> {
+    this.logger.info('Connecting directly to agent gateway', { gatewayUrl, userWallet });
+    try {
+      return await fetch(`${gatewayUrl}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          text: message,
+          user: userWallet
+        })
+      });
+    } catch (error) {
+      throw ErrorFactory.internalError('Failed to connect to agent directly', error as Error);
+    }
+  }
+
+  /**
    * Get all agents owned by the current wallet
    */
   async getMyAgents(): Promise<AgentSummary[]> {
