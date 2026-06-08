@@ -33,20 +33,13 @@ export class CollectionService {
    */
   async initialize(mainframeWallet: WalletInfo): Promise<void> {
     try {
-      // Initialize UMI with Metaplex Core and Irys uploader
+      // Initialize UMI with Metaplex Core. Metadata uploads use direct Arweave storage.
       const { createUmi } = await import('@metaplex-foundation/umi-bundle-defaults');
       const { mplCore } = await import('@metaplex-foundation/mpl-core');
-      const { irysUploader } = await import('@metaplex-foundation/umi-uploader-irys');
       const { createSignerFromKeypair, signerIdentity, publicKey } = await import('@metaplex-foundation/umi');
       const bs58 = await import('bs58');
 
-      this.umi = createUmi(this.connection)
-        .use(mplCore())
-        .use(
-          irysUploader({
-            timeout: 60000
-          })
-        );
+      this.umi = createUmi(this.connection).use(mplCore());
 
       // Convert wallet to UMI keypair and set as identity
       const secretKeyBytes = bs58.decode(mainframeWallet.secretKey);
@@ -137,7 +130,7 @@ export class CollectionService {
       console.log('🎨 Creating Agent NFT with Metaplex Core AppData plugin...');
 
       const { create } = await import('@metaplex-foundation/mpl-core');
-      const { generateSigner, publicKey, createGenericFile } = await import('@metaplex-foundation/umi');
+      const { generateSigner, publicKey } = await import('@metaplex-foundation/umi');
 
       // Generate mint keypair
       const mintSigner = generateSigner(this.umi);
@@ -343,16 +336,36 @@ export class CollectionService {
    */
   private async uploadMetadata(metadata: AgentNFTMetadata): Promise<string> {
     try {
-      // Use the UMI uploader to upload metadata
-      const metadataFile = await import('@metaplex-foundation/umi').then(umi => 
-        umi.createGenericFile(
-          JSON.stringify(metadata, null, 2),
-          'metadata.json',
-          { contentType: 'application/json' }
-        )
-      );
+      const arweaveConfig = this.config.storage.arweave;
+      if (!arweaveConfig?.wallet) {
+        throw new Error('Arweave wallet not configured. Collection metadata uploads require storage.arweave.wallet.');
+      }
 
-      const [uri] = await this.umi.uploader.upload([metadataFile]);
+      const Arweave = (await import('arweave')).default;
+      const gateway = new URL(arweaveConfig.gateway);
+      const arweave = Arweave.init({
+        host: gateway.hostname,
+        port: gateway.port ? parseInt(gateway.port) : (gateway.protocol === 'https:' ? 443 : 80),
+        protocol: gateway.protocol.replace(':', ''),
+        timeout: 30000
+      });
+
+      const walletJWK =
+        typeof arweaveConfig.wallet === 'string'
+          ? JSON.parse(arweaveConfig.wallet)
+          : arweaveConfig.wallet;
+      const transaction = await arweave.createTransaction({
+        data: JSON.stringify(metadata, null, 2)
+      }, walletJWK);
+
+      transaction.addTag('Content-Type', 'application/json');
+      transaction.addTag('App-Name', 'Maikers-Mainframe');
+      transaction.addTag('Version', '1.0.0');
+
+      await arweave.transactions.sign(transaction, walletJWK);
+      await arweave.transactions.post(transaction);
+
+      const uri = `ar://${transaction.id}`;
       
       console.log(`📄 Metadata uploaded to: ${uri}`);
       return uri;

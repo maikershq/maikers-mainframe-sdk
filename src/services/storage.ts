@@ -183,7 +183,7 @@ export class StorageService {
     if (!this.config.storage.arweave.wallet) {
       throw new Error(
         'Arweave wallet not configured. Direct Arweave uploads require a wallet JWK. ' +
-        'Consider using Irys/Bundlr for managed uploads or provide an Arweave wallet in config.'
+        'Provide an Arweave wallet in config.'
       );
     }
 

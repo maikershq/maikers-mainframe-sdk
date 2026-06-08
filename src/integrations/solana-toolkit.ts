@@ -20,7 +20,7 @@ import {
   getAssociatedTokenAddress,
   TOKEN_PROGRAM_ID,
   ASSOCIATED_TOKEN_PROGRAM_ID
-} from '@solana/spl-token';
+} from '../utils/solana-token';
 import { MainframeSDK } from '../sdk';
 import type { 
   MainframeConfig, 
@@ -588,7 +588,7 @@ export {
   getAssociatedTokenAddress,
   TOKEN_PROGRAM_ID,
   ASSOCIATED_TOKEN_PROGRAM_ID 
-} from '@solana/spl-token';
+} from '../utils/solana-token';
 
 export {
   SystemProgram,

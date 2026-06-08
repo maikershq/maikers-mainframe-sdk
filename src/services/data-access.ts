@@ -56,15 +56,8 @@ export class DataAccessService {
       // Initialize UMI for reading (no signer needed for reading)
       const { createUmi } = await import('@metaplex-foundation/umi-bundle-defaults');
       const { mplCore } = await import('@metaplex-foundation/mpl-core');
-      const { irysUploader } = await import('@metaplex-foundation/umi-uploader-irys');
 
-      this.umi = createUmi(this.connection)
-        .use(mplCore())
-        .use(
-          irysUploader({
-            timeout: 60000
-          })
-        );
+      this.umi = createUmi(this.connection).use(mplCore());
 
     } catch (error) {
       throw ErrorFactory.internalError('Failed to initialize data access service', error as Error);

@@ -33,6 +33,7 @@ import { StorageService } from './storage';
 import { ErrorFactory, MainframeSDKError } from '../utils/errors';
 import { RuntimeValidator } from '../utils/validation';
 import { PROTOCOL_CONSTANTS } from '../utils/constants';
+import { getAssociatedTokenAddress, TOKEN_PROGRAM_ID } from '../utils/solana-token';
 
 // Token Metadata Program ID
 const TOKEN_METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
@@ -785,7 +786,6 @@ export class ProgramService {
       throw ErrorFactory.walletNotConnected();
     }
     
-    const { getAssociatedTokenAddress, TOKEN_PROGRAM_ID } = await import('@solana/spl-token');
     return await getAssociatedTokenAddress(
       nftMint,
       this.walletPublicKey,
@@ -795,7 +795,6 @@ export class ProgramService {
   }
 
   private async getAssociatedTokenAccount(owner: PublicKey, mint: PublicKey): Promise<PublicKey> {
-    const { getAssociatedTokenAddress, TOKEN_PROGRAM_ID } = await import('@solana/spl-token');
     return await getAssociatedTokenAddress(
       mint,
       owner,
