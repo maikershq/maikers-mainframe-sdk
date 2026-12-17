@@ -518,21 +518,21 @@ export const AgentConfigSchema = z.object({
   capabilities: z.array(z.object({
     type: z.enum(['defi', 'social', 'analytics', 'crosschain', 'utility', 'ai']),
     plugins: z.array(z.string()).min(1),
-    config: z.record(z.any())
+    config: z.record(z.string(), z.any())
   })).min(1),
   framework: z.literal('FrameClaw'),
   plugins: z.array(z.object({
     id: z.string(),
     version: z.string(),
     enabled: z.boolean(),
-    config: z.record(z.any()),
+    config: z.record(z.string(), z.any()),
     permissions: z.array(z.string())
   })),
   runtime: z.object({
     memory: z.object({
       type: z.enum(['redis', 'memory', 'file']),
       ttl: z.number().optional(),
-      config: z.record(z.any()).optional()
+      config: z.record(z.string(), z.any()).optional()
     }),
     scheduling: z.object({
       enabled: z.boolean(),
@@ -554,7 +554,7 @@ export const AgentConfigSchema = z.object({
     maxRequestsPerMinute: z.number().optional(),
     allowedEndpoints: z.array(z.string()).optional()
   }),
-  apiKeys: z.record(z.string()).optional(),
+  apiKeys: z.record(z.string(), z.string()).optional(),
   preferences: z.object({
     notifications: z.boolean(),
     riskLevel: z.enum(['low', 'medium', 'high']),

@@ -99,8 +99,8 @@
     "bs58": "^5.0.0",
     "libsodium-wrappers-sumo": "^0.7.15",
     "node-fetch": "^3.3.2",
-    "sharp": "^0.33.5",
-    "zod": "^3.25.76"
+    "sharp": "^0.35.5",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",

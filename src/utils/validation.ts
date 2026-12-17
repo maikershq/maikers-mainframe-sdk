@@ -22,7 +22,7 @@ export class ConfigValidator {
       return { valid: true, errors: [] };
     } catch (error) {
       if (error instanceof ZodError) {
-        const errors = error.errors.map(err => {
+        const errors = error.issues.map(err => {
           const path = err.path.join('.');
           return `${path}: ${err.message}`;
         });
@@ -68,7 +68,7 @@ export class ConfigValidator {
       return { valid: true, errors: [] };
     } catch (error) {
       if (error instanceof ZodError) {
-        const errors = error.errors.map(err => {
+        const errors = error.issues.map(err => {
           const path = err.path.join('.');
           return `${path}: ${err.message}`;
         });
