@@ -5,6 +5,19 @@ All notable changes to the Mainframe SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/maikershq/maikers-mainframe-sdk/compare/v1.2.3...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* add direct P2P connection methods to SDK for decentralized network ([4677d6a](https://github.com/maikershq/maikers-mainframe-sdk/commit/4677d6a8be294d45fdac6d25e3f925158e342583))
+* add release-please workflow for automated versioning ([802ffe5](https://github.com/maikershq/maikers-mainframe-sdk/commit/802ffe59c7de738edd26572a7d52ce3f62c045a1))
+
+
+### Bug Fixes
+
+* patch mainframe sdk deps and migrate zod 4 ([b34f85d](https://github.com/maikershq/maikers-mainframe-sdk/commit/b34f85dace3d9054a35bcf39f3b2015a166ea18b))
+
 ## [1.2.2] - 2025-11-03
 
 ### 📚 **Critical Documentation Fix**
